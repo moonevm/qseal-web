@@ -3,7 +3,7 @@
     <template #header>
       <h1 class="text-lg font-semibold">Account Creation</h1>
     </template>
-    <p class="min-h-14 rounded-md bg-elevated p-4 text-center font-mono font-semibold mb-5">
+    <p class="min-h-14 rounded-md bg-elevated p-4 text-center font-mono font-semibold mb-5 truncate">
       {{ masterKey && bytesToHex(masterKey) }}
     </p>
     <UButton block class="mb-5" @click="copy">{{ copied ? "Copied" : "Copy" }}</UButton>
