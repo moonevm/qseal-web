@@ -1,0 +1,84 @@
+<template>
+  <UCard class="mx-auto mt-16 max-w-md">
+    <template #header>
+      <h1 class="text-lg font-semibold">Account Creation</h1>
+    </template>
+    <p class="min-h-14 rounded-md bg-elevated p-4 text-center font-mono font-semibold mb-5">
+      {{ masterKey && bytesToHex(masterKey) }}
+    </p>
+    <UButton block class="mb-5" @click="copy">{{ copied ? "Copied" : "Copy" }}</UButton>
+    <UAlert
+      title="Keep this key safe"
+      description="This key is your password. Your account has no email, so there's no way to reset it. Because everything is end-to-end encrypted, we can't see your data or recover your account. If you lose this key, we can't help you."
+      variant="subtle"
+      color="warning"
+      class="mb-5"
+    />
+    <UCheckbox
+      required
+      label="I acknowledge that I've saved my key and that no one can recover my account without it."
+      v-model="checked"
+    />
+    <UButton block @click="create" class="mt-5" :disabled="!checked || disabled"
+      >Create Account</UButton
+    >
+    <template #footer>
+      <ULink to="/register">Already have an account?</ULink>
+    </template>
+  </UCard>
+</template>
+<script setup lang="ts">
+import { derive } from "~/utils/crypto/derive.ts";
+
+definePageMeta({
+  middleware: "guest",
+});
+
+import { ml_kem768_x25519 } from "@noble/post-quantum/hybrid.js";
+import { bytesToHex, randomBytes } from "@noble/hashes/utils.js";
+import { gcm } from "@noble/ciphers/aes.js";
+import { set } from "idb-keyval";
+
+const copied = ref(false);
+const checked = ref(false);
+const disabled = ref(false);
+
+// Keys
+const masterKey = ref();
+const wrapKey = ref();
+const authKey = ref();
+const encryptionKey = shallowRef<{
+  secretKey: Uint8Array<ArrayBuffer>;
+  publicKey: Uint8Array<ArrayBuffer>;
+} | null>();
+
+async function copy() {
+  copied.value = true;
+  await navigator.clipboard.writeText(bytesToHex(masterKey.value));
+}
+
+async function create() {
+  if (!encryptionKey.value) return;
+  const iv = randomBytes(12);
+  disabled.value = true;
+  await $fetch("/api/auth/register", {
+    method: "POST",
+    body: {
+      authKey: bytesToHex(authKey.value),
+      publicKey: bytesToHex(encryptionKey.value.publicKey),
+      iv: bytesToHex(iv),
+      secretKeyWrapped: bytesToHex(gcm(wrapKey.value, iv).encrypt(encryptionKey.value.secretKey)),
+    },
+  });
+  await set("wrap_key", wrapKey.value);
+  navigateTo("/");
+}
+
+onMounted(() => {
+  masterKey.value = randomBytes(32);
+
+  encryptionKey.value = ml_kem768_x25519.keygen();
+  wrapKey.value = derive(masterKey.value, "v1/wrap");
+  authKey.value = derive(masterKey.value, "v1/auth");
+});
+</script>

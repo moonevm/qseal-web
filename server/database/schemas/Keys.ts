@@ -1,0 +1,28 @@
+import { boolean, pgTable, uniqueIndex } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { timestamps } from "../timestamps.ts";
+import { Users } from "../schemas/Users";
+
+export const Keys = pgTable(
+  "keys",
+  (e) => ({
+    id: e.uuid("id").primaryKey().defaultRandom(),
+    userId: e
+      .uuid("user_id")
+      .notNull()
+      .references(() => Users.id, { onDelete: "cascade" }),
+    publicKey: e.text("public_key").notNull(),
+    fingerprint: e.text("fingerprint").notNull(),
+    iv: e.text("iv").unique(),
+    secretKeyWrapped: e.text("secret_key_wrapped").notNull(),
+    isPrimary: boolean("is_primary").notNull().default(false),
+
+    ...timestamps,
+  }),
+  (t) => [
+    uniqueIndex("one_primary_key_per_user")
+      .on(t.id)
+      .where(sql`${t.isPrimary}`),
+    uniqueIndex("user_key_fingerprint").on(t.id, t.fingerprint),
+  ],
+);
