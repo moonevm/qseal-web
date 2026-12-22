@@ -24,6 +24,7 @@
     <UButton block @click="create" class="mt-5" :disabled="!checked || disabled"
       >Create Account</UButton
     >
+    <p v-if="error" class="text-sm text-error mt-1">{{ error }}</p>
     <template #footer>
       <ULink to="/login">Already have an account?</ULink>
     </template>
@@ -36,6 +37,7 @@ import { ml_kem768_x25519 } from "@noble/post-quantum/hybrid.js";
 import { bytesToHex, randomBytes } from "@noble/hashes/utils.js";
 import { gcm } from "@noble/ciphers/aes.js";
 import { set } from "idb-keyval";
+import { FetchError } from "ofetch";
 
 definePageMeta({
   middleware: "guest",
@@ -44,6 +46,7 @@ definePageMeta({
 const copied = ref(false);
 const checked = ref(false);
 const disabled = ref(false);
+const error = ref<string>()
 
 // Keys
 const masterKey = ref();
@@ -63,15 +66,24 @@ async function create() {
   if (!encryptionKey.value) return;
   const iv = randomBytes(12);
   disabled.value = true;
-  await $fetch("/api/auth/register", {
-    method: "POST",
-    body: {
-      authKey: bytesToHex(authKey.value),
-      publicKey: bytesToHex(encryptionKey.value.publicKey),
-      iv: bytesToHex(iv),
-      secretKeyWrapped: bytesToHex(gcm(wrapKey.value, iv).encrypt(encryptionKey.value.secretKey)),
-    },
-  });
+  try {
+    await $fetch("/api/auth/register", {
+      method: "POST",
+      body: {
+        authKey: bytesToHex(authKey.value),
+        publicKey: bytesToHex(encryptionKey.value.publicKey),
+        iv: bytesToHex(iv),
+        secretKeyWrapped: bytesToHex(gcm(wrapKey.value, iv).encrypt(encryptionKey.value.secretKey)),
+      },
+    });
+  } catch (e) {
+    if (e instanceof FetchError) {
+      disabled.value = false;
+      error.value = e.message;
+    }
+
+    return;
+  }
   await set("wrap_key", wrapKey.value);
   navigateTo("/");
 }

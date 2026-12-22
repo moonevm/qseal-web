@@ -41,6 +41,7 @@
     "nanoid-dictionary": "^5.0.0",
     "nuxt": "^4.7.1",
     "nuxt-auth-utils": "0.6.5",
+    "ofetch": "^1.5.1",
     "tailwindcss": "^4",
     "typescript": "^7.1.2",
     "vue": "^3.5.46",
