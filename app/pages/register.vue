@@ -32,14 +32,14 @@
 <script setup lang="ts">
 import { derive } from "~/utils/crypto/derive.ts";
 
-definePageMeta({
-  middleware: "guest",
-});
-
 import { ml_kem768_x25519 } from "@noble/post-quantum/hybrid.js";
 import { bytesToHex, randomBytes } from "@noble/hashes/utils.js";
 import { gcm } from "@noble/ciphers/aes.js";
 import { set } from "idb-keyval";
+
+definePageMeta({
+  middleware: "guest",
+});
 
 const copied = ref(false);
 const checked = ref(false);
