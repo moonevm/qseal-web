@@ -23,7 +23,7 @@
       >Create Account</UButton
     >
     <template #footer>
-      <ULink to="/register">Already have an account?</ULink>
+      <ULink to="/login">Already have an account?</ULink>
     </template>
   </UCard>
 </template>
