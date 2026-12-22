@@ -48,6 +48,8 @@ const checked = ref(false);
 const disabled = ref(false);
 const error = ref<string>()
 
+const { fetch: fetchSession } = useUserSession();
+
 // Keys
 const masterKey = ref();
 const wrapKey = ref();
@@ -85,7 +87,8 @@ async function create() {
     return;
   }
   await set("wrap_key", wrapKey.value);
-  navigateTo("/");
+  await fetchSession();
+  await navigateTo("/");
 }
 
 onMounted(() => {
