@@ -1,20 +1,17 @@
 <template>
   <UCard class="mx-auto mt-16 max-w-md">
     <template #header>
-      <h1 class="text-lg font-semibold">Account Creation</h1>
+      <h1 class="text-lg font-semibold">Dashboard</h1>
     </template>
     <p v-for="key in keys" :key="key.id" class="truncate">
-      {{ bytesToHex(key.publicKey) }}
+      {{ key.secretKey }}
     </p>
-    <template #footer>
-      <ULink to="/register">Already have an account?</ULink>
-    </template>
   </UCard>
 </template>
 <script setup lang="ts">
-import { gcm } from "@noble/ciphers/aes.js";
 import { get } from "idb-keyval";
-import { bytesToHex, hexToBytes } from "@noble/hashes/utils.js";
+
+const { unwrapSecretKey } = useCrypto()
 
 definePageMeta({
   middleware: "auth",
@@ -24,9 +21,9 @@ const keys = shallowRef<
   | null
   | {
       id: string;
-      publicKey: Uint8Array;
-      fingerprint: Uint8Array;
-      secretKey: Uint8Array;
+      publicKey: string;
+      fingerprint: string;
+      secretKey: string;
     }[]
 >(null);
 
@@ -49,9 +46,9 @@ onMounted(async () => {
 
   keys.value = encrypted.map((e) => ({
     id: e.id,
-    publicKey: hexToBytes(e.publicKey),
-    fingerprint: hexToBytes(e.fingerprint),
-    secretKey: gcm(wrapKey, hexToBytes(e.iv)).decrypt(hexToBytes(e.secretKeyWrapped)),
+    publicKey: e.publicKey,
+    fingerprint: e.fingerprint,
+    secretKey: unwrapSecretKey(wrapKey, e.secretKeyWrapped, e.iv),
   }));
 });
 </script>
