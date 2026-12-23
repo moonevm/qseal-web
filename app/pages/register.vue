@@ -21,7 +21,7 @@
       label="I acknowledge that I've saved my key and that no one can recover my account without it."
       v-model="checked"
     />
-    <UButton block @click="create" class="mt-5" :disabled="!checked || disabled"
+    <UButton block @click="create" class="mt-5" :disabled="!checked || !masterKey" :loading="loading"
       >Create Account</UButton
     >
     <p v-if="error" class="text-sm text-error mt-1">{{ error }}</p>
@@ -45,7 +45,7 @@ definePageMeta({
 
 const copied = ref(false);
 const checked = ref(false);
-const disabled = ref(false);
+const loading = ref(false);
 const error = ref<string>()
 
 const { fetch: fetchSession } = useUserSession();
@@ -67,7 +67,7 @@ async function copy() {
 async function create() {
   if (!encryptionKey.value) return;
   const iv = randomBytes(12);
-  disabled.value = true;
+  loading.value = true;
   try {
     await $fetch("/api/auth/register", {
       method: "POST",
@@ -80,7 +80,7 @@ async function create() {
     });
   } catch (e) {
     if (e instanceof FetchError) {
-      disabled.value = false;
+      loading.value = false;
       error.value = e.message;
     }
 
