@@ -8,7 +8,7 @@
     >
       {{ masterKey && bytesToHex(masterKey) }}
     </p>
-    <UButton block class="mb-5" @click="copy">{{ copied ? "Copied" : "Copy" }}</UButton>
+    <UButton block class="mb-5" @click="copy" :disabled="!masterKey">{{ copied ? "Copied" : "Copy" }}</UButton>
     <UAlert
       title="Keep this key safe"
       description="This key is your password. Your account has no email, so there's no way to reset it. Because everything is end-to-end encrypted, we can't see your data or recover your account. If you lose this key, we can't help you."
@@ -38,15 +38,13 @@
 <script setup lang="ts">
 import { ml_kem768_x25519 } from "@noble/post-quantum/hybrid.js";
 import { bytesToHex, randomBytes } from "@noble/hashes/utils.js";
-import { gcm } from "@noble/ciphers/aes.js";
 import { set } from "idb-keyval";
-import { FetchError } from "ofetch";
 
 definePageMeta({
   middleware: "guest",
 });
 
-const { deriveAuth, deriveWrap } = useCrypto();
+const { deriveAuth, deriveWrap, wrapSecretKey } = useCrypto();
 
 const copied = ref(false);
 const checked = ref(false);
@@ -71,24 +69,25 @@ async function copy() {
 
 async function create() {
   if (!encryptionKey.value) return;
-  const iv = randomBytes(12);
   loading.value = true;
   try {
+    const { iv, wrappedSecretKey } = wrapSecretKey(
+      bytesToHex(wrapKey.value),
+      bytesToHex(encryptionKey.value.secretKey),
+    );
+
     await $fetch("/api/auth/register", {
       method: "POST",
       body: {
         authKey: bytesToHex(authKey.value),
         publicKey: bytesToHex(encryptionKey.value.publicKey),
-        iv: bytesToHex(iv),
-        secretKeyWrapped: bytesToHex(gcm(wrapKey.value, iv).encrypt(encryptionKey.value.secretKey)),
+        iv: iv,
+        secretKeyWrapped: wrappedSecretKey,
       },
     });
   } catch (e) {
-    if (e instanceof FetchError) {
-      loading.value = false;
-      error.value = e.message;
-    }
-
+    loading.value = false;
+    error.value = e instanceof Error ? e.message : String(e);
     return;
   }
   await set("wrap_key", bytesToHex(wrapKey.value));
