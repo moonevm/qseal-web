@@ -91,7 +91,7 @@ async function create() {
 
     return;
   }
-  await set("wrap_key", wrapKey.value);
+  await set("wrap_key", bytesToHex(wrapKey.value));
   await fetchSession();
   await navigateTo("/");
 }
