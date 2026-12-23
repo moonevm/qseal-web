@@ -21,7 +21,12 @@
       label="I acknowledge that I've saved my key and that no one can recover my account without it."
       v-model="checked"
     />
-    <UButton block @click="create" class="mt-5" :disabled="!checked || !masterKey" :loading="loading"
+    <UButton
+      block
+      @click="create"
+      class="mt-5"
+      :disabled="!checked || !masterKey"
+      :loading="loading"
       >Create Account</UButton
     >
     <p v-if="error" class="text-sm text-error mt-1">{{ error }}</p>
@@ -31,8 +36,6 @@
   </UCard>
 </template>
 <script setup lang="ts">
-import { derive } from "~/utils/crypto/derive.ts";
-
 import { ml_kem768_x25519 } from "@noble/post-quantum/hybrid.js";
 import { bytesToHex, randomBytes } from "@noble/hashes/utils.js";
 import { gcm } from "@noble/ciphers/aes.js";
@@ -43,10 +46,12 @@ definePageMeta({
   middleware: "guest",
 });
 
+const { deriveAuth, deriveWrap } = useCrypto();
+
 const copied = ref(false);
 const checked = ref(false);
 const loading = ref(false);
-const error = ref<string>()
+const error = ref<string>();
 
 const { fetch: fetchSession } = useUserSession();
 
@@ -95,7 +100,7 @@ onMounted(() => {
   masterKey.value = randomBytes(32);
 
   encryptionKey.value = ml_kem768_x25519.keygen();
-  wrapKey.value = derive(masterKey.value, "v1/wrap");
-  authKey.value = derive(masterKey.value, "v1/auth");
+  wrapKey.value = deriveWrap(masterKey.value);
+  authKey.value = deriveAuth(masterKey.value);
 });
 </script>
