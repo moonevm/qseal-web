@@ -43,7 +43,6 @@ onMounted(async () => {
   >("/api/account/key", {
     method: "GET",
   });
-  console.log(encrypted.map((e) => e.iv));
 
   const wrapKey = await get("wrap_key");
   if (!wrapKey) return;
