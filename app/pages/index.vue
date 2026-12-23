@@ -53,6 +53,5 @@ onMounted(async () => {
     fingerprint: hexToBytes(e.fingerprint),
     secretKey: gcm(wrapKey, hexToBytes(e.iv)).decrypt(hexToBytes(e.secretKeyWrapped)),
   }));
-  console.log(encrypted);
 });
 </script>
