@@ -13,7 +13,7 @@ export const Keys = pgTable(
       .references(() => Users.id, { onDelete: "cascade" }),
     publicKey: e.text("public_key").notNull(),
     fingerprint: e.text("fingerprint").notNull(),
-    iv: e.text("iv").unique(),
+    iv: e.text("iv").notNull().unique(),
     secretKeyWrapped: e.text("secret_key_wrapped").notNull(),
     isPrimary: boolean("is_primary").notNull().default(false),
 
@@ -21,8 +21,8 @@ export const Keys = pgTable(
   }),
   (t) => [
     uniqueIndex("one_primary_key_per_user")
-      .on(t.id)
-      .where(sql`${t.isPrimary}`),
-    uniqueIndex("user_key_fingerprint").on(t.id, t.fingerprint),
+      .on(t.userId)
+      .where(sql`${t.isPrimary} and ${t.deletedAt} is null`),
+    uniqueIndex("user_key_fingerprint").on(t.userId, t.fingerprint),
   ],
 );
