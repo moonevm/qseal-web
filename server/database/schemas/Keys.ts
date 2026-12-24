@@ -25,8 +25,8 @@ export const Keys = pgTable(
     ...timestamps,
   }),
   (t) => [
-    uniqueIndex("one_primary_key_per_user")
-      .on(t.userId)
+    uniqueIndex("one_primary_key_per_usage")
+      .on(t.userId, t.keyUsage)
       .where(sql`${t.isPrimary} and ${t.deletedAt} is null`),
     uniqueIndex("user_key_fingerprint").on(t.userId, t.fingerprint),
   ],
