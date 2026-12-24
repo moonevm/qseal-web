@@ -1,7 +1,10 @@
-import { boolean, pgTable, uniqueIndex } from "drizzle-orm/pg-core";
+import { boolean, pgEnum, pgTable, uniqueIndex } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { timestamps } from "../timestamps.ts";
 import { Users } from "../schemas/Users";
+
+export const KeyAlgorithm = pgEnum("key_algorithm", ["ml_kem768_x25519", "ml_dsa87"]);
+export const KeyUsage = pgEnum("key_usage", ["encrypt", "sign"]);
 
 export const Keys = pgTable(
   "keys",
@@ -15,6 +18,8 @@ export const Keys = pgTable(
     fingerprint: e.text("fingerprint").notNull(),
     iv: e.text("iv").notNull().unique(),
     secretKeyWrapped: e.text("secret_key_wrapped").notNull(),
+    keyAlgorithm: KeyAlgorithm().notNull(),
+    keyUsage: KeyUsage().notNull(),
     isPrimary: boolean("is_primary").notNull().default(false),
 
     ...timestamps,
