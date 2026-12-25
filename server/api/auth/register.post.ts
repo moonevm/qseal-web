@@ -12,13 +12,30 @@ export default defineHandler(async (event) => {
     event,
     z.object({
       authKey: z.string(),
-      publicKey: z.string(),
-      iv: z.string(),
-      secretKeyWrapped: z.string(),
+      encryptionKey: z.object({
+        publicKey: z.string(),
+        iv: z.string(),
+        secretKeyWrapped: z.string(),
+      }),
+
+      signatureKey: z.object({
+        publicKey: z.string(),
+        iv: z.string(),
+        secretKeyWrapped: z.string(),
+      }),
     }),
   );
 
   const { pepper } = useRuntimeConfig();
+
+  function keyObject(key: { publicKey: string; iv: string; secretKeyWrapped: string }) {
+    return {
+      publicKey: key.publicKey,
+      iv: key.iv,
+      secretKeyWrapped: key.secretKeyWrapped,
+      fingerprint: bytesToHex(sha256(hexToBytes(key.publicKey))), // Keys are transported as hex, sha256 only accepts Uint8Array (bytes)
+    };
+  }
 
   const { account } = await db.transaction(async (tx) => {
     const [account] = await tx
@@ -34,14 +51,40 @@ export default defineHandler(async (event) => {
 
     if (!account) return tx.rollback();
 
-    await tx.insert(Keys).values({
-      publicKey: body.publicKey,
-      iv: body.iv,
-      secretKeyWrapped: body.secretKeyWrapped,
-      userId: account.id,
-      fingerprint: bytesToHex(sha256(hexToBytes(body.publicKey))), // Keys are transported as hex, sha256 only accepts Uint8Array (bytes)
-      isPrimary: true,
-    });
+    const encryptionKey = body.encryptionKey;
+    const signatureKey = body.signatureKey;
+
+    // Encryption Key
+    await tx.insert(Keys).values([
+      {
+        ...keyObject({
+          publicKey: encryptionKey.publicKey,
+          iv: encryptionKey.iv,
+          secretKeyWrapped: encryptionKey.secretKeyWrapped,
+        }),
+        userId: account.id,
+        isPrimary: true,
+
+        keyAlgorithm: "ml_kem768_x25519",
+        keyUsage: "encrypt",
+      },
+    ]);
+
+    // Signature Key
+    await tx.insert(Keys).values([
+      {
+        ...keyObject({
+          publicKey: signatureKey.publicKey,
+          iv: signatureKey.iv,
+          secretKeyWrapped: signatureKey.secretKeyWrapped,
+        }),
+        userId: account.id,
+        isPrimary: true,
+
+        keyAlgorithm: "ml_dsa87",
+        keyUsage: "sign",
+      },
+    ]);
 
     return { account };
   });
