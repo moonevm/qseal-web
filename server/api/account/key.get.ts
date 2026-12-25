@@ -14,6 +14,8 @@ export default defineHandler(async (event) => {
       fingerprint: Keys.fingerprint,
       iv: Keys.iv,
       secretKeyWrapped: Keys.secretKeyWrapped,
+      keyUsage: Keys.keyUsage,
+      keyAlgorithm: Keys.keyAlgorithm,
       isPrimary: Keys.isPrimary,
     })
     .from(Keys)
