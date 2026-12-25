@@ -8,7 +8,9 @@
     >
       {{ masterKey && bytesToHex(masterKey) }}
     </p>
-    <UButton block class="mb-5" @click="copy" :disabled="!masterKey">{{ copied ? "Copied" : "Copy" }}</UButton>
+    <UButton block class="mb-5" @click="copy" :disabled="!masterKey">{{
+      copied ? "Copied" : "Copy"
+    }}</UButton>
     <UAlert
       title="Keep this key safe"
       description="This key is your password. Your account has no email, so there's no way to reset it. Because everything is end-to-end encrypted, we can't see your data or recover your account. If you lose this key, we can't help you."
@@ -37,6 +39,7 @@
 </template>
 <script setup lang="ts">
 import { ml_kem768_x25519 } from "@noble/post-quantum/hybrid.js";
+import { ml_dsa87 } from "@noble/post-quantum/ml-dsa.js";
 import { bytesToHex, randomBytes } from "@noble/hashes/utils.js";
 import { set } from "idb-keyval";
 
@@ -61,6 +64,10 @@ const encryptionKey = shallowRef<{
   secretKey: Uint8Array<ArrayBuffer>;
   publicKey: Uint8Array<ArrayBuffer>;
 } | null>();
+const signatureKey = shallowRef<{
+  secretKey: Uint8Array<ArrayBuffer>;
+  publicKey: Uint8Array<ArrayBuffer>;
+} | null>();
 
 async function copy() {
   copied.value = true;
@@ -68,21 +75,33 @@ async function copy() {
 }
 
 async function create() {
-  if (!encryptionKey.value) return;
+  if (!encryptionKey.value || !signatureKey.value) return;
   loading.value = true;
   try {
-    const { iv, wrappedSecretKey } = wrapSecretKey(
+    const { iv: encryptionKeyIv, wrappedSecretKey: encryptionSecretKeyWrapped } = wrapSecretKey(
       bytesToHex(wrapKey.value),
       bytesToHex(encryptionKey.value.secretKey),
+    );
+
+    const { iv: signatureKeyIv, wrappedSecretKey: signatureSecretKeyWrapped } = wrapSecretKey(
+      bytesToHex(wrapKey.value),
+      bytesToHex(signatureKey.value.secretKey),
     );
 
     await $fetch("/api/auth/register", {
       method: "POST",
       body: {
         authKey: bytesToHex(authKey.value),
-        publicKey: bytesToHex(encryptionKey.value.publicKey),
-        iv: iv,
-        secretKeyWrapped: wrappedSecretKey,
+        encryptionKey: {
+          publicKey: bytesToHex(encryptionKey.value.publicKey),
+          iv: encryptionKeyIv,
+          secretKeyWrapped: encryptionSecretKeyWrapped,
+        },
+        signatureKey: {
+          publicKey: bytesToHex(signatureKey.value.publicKey),
+          iv: signatureKeyIv,
+          secretKeyWrapped: signatureSecretKeyWrapped,
+        },
       },
     });
   } catch (e) {
@@ -99,6 +118,7 @@ onMounted(() => {
   masterKey.value = randomBytes(32);
 
   encryptionKey.value = ml_kem768_x25519.keygen();
+  signatureKey.value = ml_dsa87.keygen();
   wrapKey.value = deriveWrap(masterKey.value);
   authKey.value = deriveAuth(masterKey.value);
 });
