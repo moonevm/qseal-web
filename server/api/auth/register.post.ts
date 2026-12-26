@@ -11,7 +11,7 @@ export default defineHandler(async (event) => {
   const body = await readValidatedBody(
     event,
     z.object({
-      authKey: z.string(),
+      authKey: z.string().regex(/^[0-9a-f]{64}$/),
       encryptionKey: z.object({
         publicKey: z.string(),
         iv: z.string(),
