@@ -11,7 +11,7 @@
 <script setup lang="ts">
 import { get } from "idb-keyval";
 
-const { unwrapSecretKey } = useCrypto()
+const { unwrapSecretKey } = useCrypto();
 
 definePageMeta({
   middleware: "auth",
