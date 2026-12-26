@@ -1,11 +1,11 @@
-import { defineHandler, readValidatedBody, useRuntimeConfig } from "nuxt/server";
+import { defineHandler, readValidatedBody } from "nuxt/server";
 import { z } from "zod";
 import { db } from "../../utils/db";
+import { hashAuthKey } from "../../utils/hashAuthKey";
 import { Users } from "../../database/schemas/Users";
-import { hmac } from "@noble/hashes/hmac.js";
 import { Keys } from "#server/database/schemas/Keys.ts";
 import { sha256 } from "@noble/hashes/sha2.js";
-import { bytesToHex, hexToBytes, utf8ToBytes } from "@noble/hashes/utils.js";
+import { bytesToHex, hexToBytes } from "@noble/hashes/utils.js";
 
 export default defineHandler(async (event) => {
   const body = await readValidatedBody(
@@ -26,8 +26,6 @@ export default defineHandler(async (event) => {
     }),
   );
 
-  const { pepper } = useRuntimeConfig();
-
   function keyObject(key: { publicKey: string; iv: string; secretKeyWrapped: string }) {
     return {
       publicKey: key.publicKey,
@@ -41,8 +39,7 @@ export default defineHandler(async (event) => {
     const [account] = await tx
       .insert(Users)
       .values({
-        // authKey is HKDF output from a random 32-byte master key, so a fast keyed hash is sufficient
-        authKey: bytesToHex(hmac(sha256, utf8ToBytes(pepper), hexToBytes(body.authKey))),
+        authKey: hashAuthKey(body.authKey),
       })
       .onConflictDoNothing()
       .returning({
