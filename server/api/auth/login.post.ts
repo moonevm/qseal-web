@@ -20,7 +20,8 @@ export default defineHandler(async (event) => {
     .from(Users)
     .where(and(eq(Users.authKey, hashAuthKey(body.authKey)), isNull(Users.deletedAt)));
 
-  if (!account) throw createError({ statusCode: 404, statusMessage: "No account found with that key" });
+  if (!account)
+    throw createError({ statusCode: 404, statusMessage: "No account found with that key" });
 
   await setUserSession(event, {
     user: {
