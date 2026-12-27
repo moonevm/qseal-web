@@ -4,7 +4,7 @@
       <h1 class="text-lg font-semibold">Dashboard</h1>
     </template>
     <p v-for="key in keys" :key="key.id" class="truncate">
-      {{ key.secretKey }}
+      {{ key.fingerprint }}
     </p>
     <template #footer>
       <UButton block @click="logout">Sign Out</UButton>
