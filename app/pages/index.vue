@@ -6,12 +6,16 @@
     <p v-for="key in keys" :key="key.id" class="truncate">
       {{ key.secretKey }}
     </p>
+    <template #footer>
+      <UButton block @click="logout">Sign Out</UButton>
+    </template>
   </UCard>
 </template>
 <script setup lang="ts">
-import { get } from "idb-keyval";
+import { get, del } from "idb-keyval";
 
 const { unwrapSecretKey } = useCrypto();
+const { clear } = useUserSession();
 
 definePageMeta({
   middleware: "auth",
@@ -26,6 +30,12 @@ const keys = shallowRef<
       secretKey: string;
     }[]
 >(null);
+
+async function logout() {
+  await del("wrap_key");
+  await clear();
+  await navigateTo("/login");
+}
 
 onMounted(async () => {
   const encrypted = await $fetch<
