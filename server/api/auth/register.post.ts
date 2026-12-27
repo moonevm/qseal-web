@@ -7,22 +7,23 @@ import { Keys } from "#server/database/schemas/Keys.ts";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex, hexToBytes } from "@noble/hashes/utils.js";
 
+const hex = (bytes: number) => z.string().regex(new RegExp(`^[0-9a-f]{${bytes * 2}}$`));
+
+function wrappedKey(publicKeyBytes: number, secretKeyBytes: number) {
+  return z.object({
+    publicKey: hex(publicKeyBytes),
+    iv: hex(12),
+    secretKeyWrapped: hex(secretKeyBytes + 16),
+  });
+}
+
 export default defineHandler(async (event) => {
   const body = await readValidatedBody(
     event,
     z.object({
       authKey: z.string().regex(/^[0-9a-f]{64}$/),
-      encryptionKey: z.object({
-        publicKey: z.string(),
-        iv: z.string(),
-        secretKeyWrapped: z.string(),
-      }),
-
-      signatureKey: z.object({
-        publicKey: z.string(),
-        iv: z.string(),
-        secretKeyWrapped: z.string(),
-      }),
+      encryptionKey: wrappedKey(1216, 32), // ml_kem768_x25519
+      signatureKey: wrappedKey(2592, 4896), // ml_dsa87
     }),
   );
 
