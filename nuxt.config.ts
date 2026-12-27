@@ -10,6 +10,9 @@ export default defineNuxtConfig({
   runtimeConfig: {
     databaseUrl: "",
     pepper: "",
+    session: {
+      maxAge: 60 * 60 * 24, // 1 day: cookie Max-Age and the sealed session's expiry
+    },
   },
   css: ["~/assets/css/main.css"],
   devtools: { enabled: true },
