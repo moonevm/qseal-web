@@ -26,7 +26,12 @@ export default defineHandler(async (event) => {
     }),
   );
 
-  function keyObject(key: { publicKey: string; iv: string; secretKeyWrapped: string, fingerprint: string }) {
+  function keyObject(key: {
+    publicKey: string;
+    iv: string;
+    secretKeyWrapped: string;
+    fingerprint: string;
+  }) {
     return {
       publicKey: key.publicKey,
       iv: key.iv,
