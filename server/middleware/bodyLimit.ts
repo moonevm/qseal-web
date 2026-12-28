@@ -10,5 +10,5 @@ export default defineHandler((event) => {
   const chunked = getRequestHeader(event, "transfer-encoding") !== undefined;
 
   if (chunked || !(length <= MAX_BODY_BYTES))
-    throw createError({ statusCode: 413, statusMessage: "Request Too Large" });
+    throw createError({ status: 413, statusText: "Request Too Large" });
 });
