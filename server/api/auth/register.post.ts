@@ -12,7 +12,7 @@ function wrappedKey(publicKeyBytes: number, secretKeyBytes: number) {
     publicKey: hex(publicKeyBytes),
     fingerprint: hex(32),
     iv: hex(12),
-    secretKeyWrapped: hex(secretKeyBytes + 16),
+    secretKeyWrapped: hex(secretKeyBytes + 16), // AES-GCM appends a 16-byte authentication tag to the ciphertext
   });
 }
 
