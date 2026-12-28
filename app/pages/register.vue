@@ -42,7 +42,7 @@ import { ml_kem768_x25519 } from "@noble/post-quantum/hybrid.js";
 import { ml_dsa87 } from "@noble/post-quantum/ml-dsa.js";
 import { bytesToHex, randomBytes } from "@noble/hashes/utils.js";
 import { set } from "idb-keyval";
-import {fingerprint} from "#shared/utils/crypto/fingerprint.ts";
+import { fingerprint } from "#shared/utils/crypto/fingerprint.ts";
 
 definePageMeta({
   middleware: "guest",
