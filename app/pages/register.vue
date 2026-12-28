@@ -42,6 +42,7 @@ import { ml_kem768_x25519 } from "@noble/post-quantum/hybrid.js";
 import { ml_dsa87 } from "@noble/post-quantum/ml-dsa.js";
 import { bytesToHex, randomBytes } from "@noble/hashes/utils.js";
 import { set } from "idb-keyval";
+import {fingerprint} from "#shared/utils/crypto/fingerprint.ts";
 
 definePageMeta({
   middleware: "guest",
@@ -94,11 +95,13 @@ async function create() {
         authKey: bytesToHex(authKey.value),
         encryptionKey: {
           publicKey: bytesToHex(encryptionKey.value.publicKey),
+          fingerprint: fingerprint(bytesToHex(encryptionKey.value.publicKey)),
           iv: encryptionKeyIv,
           secretKeyWrapped: encryptionSecretKeyWrapped,
         },
         signatureKey: {
           publicKey: bytesToHex(signatureKey.value.publicKey),
+          fingerprint: fingerprint(bytesToHex(signatureKey.value.publicKey)),
           iv: signatureKeyIv,
           secretKeyWrapped: signatureSecretKeyWrapped,
         },

@@ -4,14 +4,13 @@ import { db } from "../../utils/db";
 import { hashAuthKey } from "../../utils/hashAuthKey";
 import { Users } from "../../database/schemas/Users";
 import { Keys } from "#server/database/schemas/Keys.ts";
-import { sha256 } from "@noble/hashes/sha2.js";
-import { bytesToHex, hexToBytes } from "@noble/hashes/utils.js";
 
 const hex = (bytes: number) => z.string().regex(new RegExp(`^[0-9a-f]{${bytes * 2}}$`));
 
 function wrappedKey(publicKeyBytes: number, secretKeyBytes: number) {
   return z.object({
     publicKey: hex(publicKeyBytes),
+    fingerprint: hex(32),
     iv: hex(12),
     secretKeyWrapped: hex(secretKeyBytes + 16),
   });
@@ -27,12 +26,12 @@ export default defineHandler(async (event) => {
     }),
   );
 
-  function keyObject(key: { publicKey: string; iv: string; secretKeyWrapped: string }) {
+  function keyObject(key: { publicKey: string; iv: string; secretKeyWrapped: string, fingerprint: string }) {
     return {
       publicKey: key.publicKey,
       iv: key.iv,
       secretKeyWrapped: key.secretKeyWrapped,
-      fingerprint: bytesToHex(sha256(hexToBytes(key.publicKey))), // Keys are transported as hex, sha256 only accepts Uint8Array (bytes)
+      fingerprint: key.fingerprint,
     };
   }
 
@@ -59,6 +58,7 @@ export default defineHandler(async (event) => {
           publicKey: encryptionKey.publicKey,
           iv: encryptionKey.iv,
           secretKeyWrapped: encryptionKey.secretKeyWrapped,
+          fingerprint: encryptionKey.fingerprint,
         }),
         userId: account.id,
         isPrimary: true,
@@ -75,6 +75,7 @@ export default defineHandler(async (event) => {
           publicKey: signatureKey.publicKey,
           iv: signatureKey.iv,
           secretKeyWrapped: signatureKey.secretKeyWrapped,
+          fingerprint: signatureKey.fingerprint,
         }),
         userId: account.id,
         isPrimary: true,
